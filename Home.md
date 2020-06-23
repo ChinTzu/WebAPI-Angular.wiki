@@ -75,24 +75,6 @@ To cretate hateoaas, we define the LinkDto class then create the links for every
     `]`
 `}`
 
-Since we have modified the way resources are presented as application/json, we should use vendor-specific MIME types for the content type. Therefore, we indicate that this is a vnd `("Accept", "application/vnd.mycompany.hateoas+json")` at the action method.  Also need to configure the MIME types at configureService\
+Since we have modified the way resources are presented as application/json, we should use vendor-specific MIME types for the content type. Therefore, we indicate that this is a vnd `("Accept", "application/vnd.mycompany.hateoas+json")` at the action method.  We also need to configure the MIME types at configureService\
 `var newtonSoftJsonOutputFormatter = config.OutputFormatters.OfType<NewtonsoftJsonOutputFormatter>()?.FirstOrDefault();`
                 `newtonSoftJsonOutputFormatter?.SupportedMediaTypes.Add("application/vnd.mycompany.hateoas+json");`
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
