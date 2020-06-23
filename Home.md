@@ -8,10 +8,10 @@ We need to do the manual conversion if the corresponding name is different.
 Example `CreateMap<Note, NoteDto>().ForMember(dest => dest.UpdateTime, opt => opt.MapFrom(src => src.LastModified));`
 
 ### Pagination
-To add the pagination then implement the pagination with the algorithm 
+We implement the pagination with the algorithm 
 `query.Skip(parameters.PageSize * (parameters.PageNumber - 1)).Take(parameters.PageSize).ToListAsync();`
 
-When user make a request with application/json, the paginated metadata doesn't belong to the representation of resources therefore it should not be part of respond body. Instead, it should be placed in custom header "X-Pagination". In order to perform this action,  we created a generic class "PagedList" to store the pages info then created the links with URLHelper
+When user make a request with application/json, the paginated metadata doesn't belong to the representation of resources therefore it is not part of respond body. Instead, it should be placed in custom header "X-Pagination". Therefore we created a generic class `PagedList<T>` to store the pages info with the links.
 
 `var pageData = new`\
 `{`\
@@ -21,18 +21,63 @@ When user make a request with application/json, the paginated metadata doesn't b
      `totalPages = notes.TotalPages,`\
      `previousPageLink,`\
      `nextPageLink`\
-`};`\
+`};`
 
 `Response.Headers.Add("X-Pagination", JsonSerializer.Serialize(pageData,new JsonSerializerOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));`
 
 ### Filtering and searching 
-We use attribute [FromQuery] to get the parameter from query string.  The search term is "search". Example for URL **https://localhost:5001/api/notes?search=Title%202**
+We use model binding attribute [FromQuery] to get the parameter from query string.  The search term is "search". Example for URL **https://localhost:5001/api/notes?search=Title%202**
 
-
- 
 ### Sorting
-It is easy if the number of preferences is 1 but in case we need to generate a LINQ code where the OrderBy count is more, then we need to use the concept of the dynamic query builder.
+We use "System.Linq.Dynamic.Core" to implement the dynamic sorting based on user preference so there is no need to hard-coded with the selection control statement. 
+
+Before that, we need to solve the problem of mapping between resource model and entity model. Since each sort request has two attributes (name and asc/desc),  we first create a MappedProperty class 
+`public class MappedProperty`\
+`{`\
+   `public string Name { get; set; }`\
+   `public bool Revert { get; set; }`\
+`} `
+
+then mapped them together as dictionary
  
+`new Dictionary<string, List<MappedProperty>>(StringComparer.OrdinalIgnoreCase){`\
+   `[nameof(NoteDto.Title)] = new List<MappedProperty>{new MappedProperty{ Name = nameof(Note.Title), Revert = false}},`\
+   `[nameof(NoteDto.Body)] = new List<MappedProperty>{new MappedProperty{ Name = nameof(Note.Body), Revert = false}},`\
+   `[nameof(NoteDto.Username)] = new List<MappedProperty>{new MappedProperty{ Name = nameof(Note.Username), Revert = false}}})`
+
+Finally, inject the PropertyMapping into a IQueryable extension method named ApplySort. 
+
+### Data Shaping
+Data Shaping enables the API consumer to select (shape) the data by choosing the fields through the query string.
+We do this for single data and collection data . We add a property `public string Fields { get; set; }` in class NoteDtoParameters. Next on, create extension method that able to return ExpandoObject for Enumerable class and Object class.    
+
+### Hateoas and vendor-specific MIME types
+To cretate hateoaas, we define the LinkDto class then create the links for every resources via URLHelper.  
+
+`{`
+    `"id": 1,`
+    `"title": "Title 1",`
+    `"body": "Body 1 Quickly capture what's on your mind and get a reminder later at the right place or time",`
+    `"username": "John",`
+    `"updateTime": "2020-06-22T16:39:24.4259433",`
+    `"remark": null,`
+    `"links": [`
+        `{`
+            `"href": "https://localhost:5001/api/notes/1",`
+            `"rel": "self",`
+            `"method": "GET"`
+        `},`
+        `{`
+            `"href": "https://localhost:5001/api/notes/1",`
+            `"rel": "delete_note",`
+            `"method": "DELETE"`
+        `}`
+    `]`
+`}`
+
+Since we have modified the way resources are presented as application/json, we should use vendor-specific MIME types for the content type. Therefore, we indicate that this is a vnd `("Accept", "application/vnd.mycompany.hateoas+json")` at the action method.  Also need to configure the MIME types at configureService\
+`var newtonSoftJsonOutputFormatter = config.OutputFormatters.OfType<NewtonsoftJsonOutputFormatter>()?.FirstOrDefault();`
+                `newtonSoftJsonOutputFormatter?.SupportedMediaTypes.Add("application/vnd.mycompany.hateoas+json");`
 
 
 
