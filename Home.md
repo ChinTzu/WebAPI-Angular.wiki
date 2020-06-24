@@ -11,7 +11,7 @@ Example `CreateMap<Note, NoteDto>().ForMember(dest => dest.UpdateTime, opt => op
 We implement the pagination with the algorithm 
 `query.Skip(parameters.PageSize * (parameters.PageNumber - 1)).Take(parameters.PageSize).ToListAsync();`
 
-When user make a request with application/json, the paginated metadata doesn't belong to the representation of resources therefore it is not part of respond body. Instead, it should be placed in custom header "X-Pagination". Therefore we created a generic class `PagedList<T>` to store the pages info with the links.
+When user make a request with application/json, the paginated metadata is not part of respond body because it doesn't belong to the representation of resources. Instead, metadata should be placed in custom header "X-Pagination". Therefore We created a generic class `PagedList<T>` to store the pages info with the links and then set the respond header with pageData.
 
 `var pageData = new`\
 `{`\
@@ -45,11 +45,11 @@ then mapped them together as dictionary
    `[nameof(NoteDto.Body)] = new List<MappedProperty>{new MappedProperty{ Name = nameof(Note.Body), Revert = false}},`\
    `[nameof(NoteDto.Username)] = new List<MappedProperty>{new MappedProperty{ Name = nameof(Note.Username), Revert = false}}})`
 
-Finally, inject the PropertyMapping into a IQueryable extension method named ApplySort. 
+Finally, inject the PropertyMapping into a IQueryable extension method. 
 
 ### Data Shaping
 Data Shaping enables the API consumer to select (shape) the data by choosing the fields through the query string.
-We do this for single data and collection data . We add a property `public string Fields { get; set; }` in class NoteDtoParameters. Next on, create extension method that able to return ExpandoObject for Enumerable class and Object class.    
+We do this for single data and collection data . First We add a property `public string Fields { get; set; }` in class NoteDtoParameters. Next on, create extension method that able to return ExpandoObject for Enumerable class and Object class.    
 
 ### Hateoas and vendor-specific MIME types
 To cretate hateoaas, we define the LinkDto class then create the links for every resources via URLHelper.  
@@ -75,6 +75,6 @@ To cretate hateoaas, we define the LinkDto class then create the links for every
     `]`
 `}`
 
-Since we have modified the way resources are presented as application/json, we should use vendor-specific MIME types for the content type. Therefore, we indicate that this is a vnd `("Accept", "application/vnd.mycompany.hateoas+json")` at the action method.  We also need to configure the MIME types at configureService\
+Since we have modified the way resources are presented as application/json, we should use vendor-specific MIME types for the content type. We indicate that this is a vnd `("Accept", "application/vnd.mycompany.hateoas+json")` at the action method.  Don't forget to configure the MIME types at configureService\
 `var newtonSoftJsonOutputFormatter = config.OutputFormatters.OfType<NewtonsoftJsonOutputFormatter>()?.FirstOrDefault();`
                 `newtonSoftJsonOutputFormatter?.SupportedMediaTypes.Add("application/vnd.mycompany.hateoas+json");`
