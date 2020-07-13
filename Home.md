@@ -52,7 +52,7 @@ Data Shaping enables the API consumer to select (shape) the data by choosing the
 We do this for single data and collection data . First We add a property `public string Fields { get; set; }` in class NoteDtoParameters. Next on, create extension method that able to return ExpandoObject for Enumerable class and Object class.    
 
 ### Hateoas and vendor-specific MIME types
-To cretate hateoas, we define the LinkDto class then create the links for every resources via URLHelper.  
+To create hateoas, we define the LinkDto class and then create the links for every resources via URLHelper.  
 
 `{`
     `"id": 1,`
